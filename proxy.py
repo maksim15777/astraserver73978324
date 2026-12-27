@@ -24,6 +24,8 @@ def initialize_proxy(db):
         CREATE TABLE IF NOT EXISTS proxy_usage(
             user_id INTEGER NOT NULL, at INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS proxy_usage_user ON proxy_usage(user_id,at);
+        CREATE TABLE IF NOT EXISTS proxy_calls(at INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS proxy_calls_at ON proxy_calls(at);
     """)
 
 
@@ -64,6 +66,11 @@ def completion(handler, db, hash_token):
     user = handler.user(db) if token else None
     now = int(time.time())
     db.execute("BEGIN IMMEDIATE")
+    db.execute("DELETE FROM proxy_calls WHERE at<=?", (now - 86400,))
+    total = db.execute("SELECT count(*) FROM proxy_calls").fetchone()[0]
+    if total >= int(os.environ.get("ASTRA_GLOBAL_DAILY_REQUESTS", "200")):
+        db.rollback()
+        return handler.reply(429, {"error": "Общий дневной лимит сервера исчерпан."})
     if user:
         count = db.execute("SELECT count(*) FROM proxy_usage WHERE user_id=? AND at>?",
                            (user["id"], now - 86400)).fetchone()[0]
@@ -81,6 +88,7 @@ def completion(handler, db, hash_token):
             db.rollback()
             return handler.reply(429, {"error": "Гостевой лимит исчерпан."})
         db.execute("UPDATE guests SET requests=requests+1 WHERE token_hash=?", (hash_token(token),))
+    db.execute("INSERT INTO proxy_calls VALUES(?)", (now,))
     db.commit()
     payload = {k: body[k] for k in ("model", "messages", "reasoning_effort") if k in body}
     payload["stream"] = True
