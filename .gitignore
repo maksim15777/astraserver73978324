@@ -1,0 +1,5 @@
+*.env
+*.sqlite*
+*.json
+__pycache__/
+.venv/
