@@ -30,6 +30,6 @@ For a public server, create a Google OAuth **Web application** client and regist
 
 ## Configuration
 
-The service listens on loopback only. Optional server environment settings include `ASTRA_UPSTREAM_URL`, `ASTRA_ALLOWED_MODELS` (comma-separated) and `ASTRA_DAILY_REQUESTS` (default 500 per account). Guest sessions allow 20 requests and are rate-limited per IP. Production disables client-side demo billing changes. Payment processing is not included.
+The service listens on loopback only. Optional server environment settings include `ASTRA_UPSTREAM_URL`, `ASTRA_ALLOWED_MODELS` (comma-separated), `ASTRA_DAILY_REQUESTS` (default 500 per account) and `ASTRA_GLOBAL_DAILY_REQUESTS` (default 200 across all users). Set the global cap to match your provider budget. Guest sessions allow 20 requests and are rate-limited per IP. Production disables client-side demo billing changes. Payment processing is not included.
 
 Local development: set `ASTRA_UPSTREAM_API_KEY` in the environment and run `python server.py`. The upstream URL defaults to the configured provider's chat completions endpoint.
